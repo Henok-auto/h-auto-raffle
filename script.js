@@ -7,7 +7,7 @@ if (tg) {
 const TOTAL_NUMBERS = 3000;
 const TICKET_PRICE = 4000;
 const TAKEN_NUMBERS = []; // ሁሉም ቲኬቶች ነፃ (free)
-const PAGE_SIZE = 100;
+const PAGE_SIZE = 150;
 
 const userPill = document.getElementById("tg-user");
 const priceEl = document.getElementById("ticket-price");
