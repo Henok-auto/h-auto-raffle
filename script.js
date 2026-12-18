@@ -4,9 +4,10 @@ if (tg) {
   tg.expand();
 }
 
-const TOTAL_NUMBERS = 50;
-const TICKET_PRICE = 100;
-const TAKEN_NUMBERS = [3, 7, 14, 29];
+const TOTAL_NUMBERS = 3000;
+const TICKET_PRICE = 4000;
+const TAKEN_NUMBERS = []; // ሁሉም ቲኬቶች ነፃ (free)
+const PAGE_SIZE = 100;
 
 const userPill = document.getElementById("tg-user");
 const priceEl = document.getElementById("ticket-price");
@@ -26,24 +27,99 @@ if (priceEl) {
 }
 
 let selectedNumber = null;
+let currentPage = 1;
+let filterQuery = "";
+
+const takenSet = new Set(TAKEN_NUMBERS);
+
+function formatTicket(num) {
+  return String(num).padStart(4, "0");
+}
 
 function updateRemaining() {
   if (!remainingEl) return;
-  const remaining = TOTAL_NUMBERS - TAKEN_NUMBERS.length;
+  const remaining = TOTAL_NUMBERS - takenSet.size;
   remainingEl.textContent = String(remaining);
+}
+
+// Search & Pagination controls (ከ #numbers-grid በላይ በራሱ ይፈጠራል)
+const controlsEl = document.createElement("div");
+controlsEl.className = "grid-controls";
+controlsEl.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px;align-items:center;";
+
+const searchInput = document.createElement("input");
+searchInput.type = "number";
+searchInput.min = "1";
+searchInput.max = String(TOTAL_NUMBERS);
+searchInput.placeholder = "ቁጥር ፈልግ (1-3000)";
+searchInput.style.cssText = "flex:1;min-width:140px;padding:8px 10px;border-radius:8px;border:1px solid #334155;background:#0f172a;color:#fff;";
+
+const prevBtn = document.createElement("button");
+prevBtn.type = "button";
+prevBtn.textContent = "ቀዳሚ";
+prevBtn.className = "num-btn";
+
+const pageInfoEl = document.createElement("span");
+pageInfoEl.style.cssText = "font-size:13px;opacity:0.85;";
+
+const nextBtn = document.createElement("button");
+nextBtn.type = "button";
+nextBtn.textContent = "ቀጣይ";
+nextBtn.className = "num-btn";
+
+if (gridEl && gridEl.parentNode) {
+  controlsEl.append(searchInput, prevBtn, pageInfoEl, nextBtn);
+  gridEl.parentNode.insertBefore(controlsEl, gridEl);
+}
+
+function getFilteredNumbers() {
+  const clean = filterQuery.trim();
+  if (!clean) {
+    const arr = [];
+    for (let i = 1; i <= TOTAL_NUMBERS; i++) arr.push(i);
+    return arr;
+  }
+  const num = Number(clean);
+  if (Number.isInteger(num) && num >= 1 && num <= TOTAL_NUMBERS) {
+    return [num];
+  }
+  const matches = [];
+  for (let i = 1; i <= TOTAL_NUMBERS; i++) {
+    if (String(i).includes(clean) || formatTicket(i).includes(clean)) {
+      matches.push(i);
+    }
+  }
+  return matches;
 }
 
 function renderNumbers() {
   if (!gridEl) return;
   gridEl.innerHTML = "";
 
-  for (let i = 1; i <= TOTAL_NUMBERS; i++) {
+  const list = getFilteredNumbers();
+  const totalPages = Math.max(1, Math.ceil(list.length / PAGE_SIZE));
+  if (currentPage > totalPages) currentPage = totalPages;
+
+  const start = (currentPage - 1) * PAGE_SIZE;
+  const pageItems = list.slice(start, start + PAGE_SIZE);
+
+  pageInfoEl.textContent = `ገጽ ${currentPage}/${totalPages}`;
+  prevBtn.disabled = currentPage <= 1;
+  nextBtn.disabled = currentPage >= totalPages;
+
+  const fragment = document.createDocumentFragment();
+
+  for (const i of pageItems) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "num-btn";
-    btn.textContent = String(i).padStart(2, "0");
+    btn.textContent = formatTicket(i);
 
-    if (TAKEN_NUMBERS.includes(i)) {
+    if (selectedNumber === i) {
+      btn.classList.add("selected");
+    }
+
+    if (takenSet.has(i)) {
       btn.disabled = true;
       btn.style.opacity = "0.4";
       btn.title = "ተይዟል";
@@ -51,7 +127,7 @@ function renderNumbers() {
       btn.addEventListener("click", () => {
         selectedNumber = i;
         if (selectedInput) {
-          selectedInput.value = String(i).padStart(2, "0");
+          selectedInput.value = formatTicket(i);
         }
         document.querySelectorAll(".num-btn").forEach((el) => el.classList.remove("selected"));
         btn.classList.add("selected");
@@ -61,9 +137,29 @@ function renderNumbers() {
       });
     }
 
-    gridEl.appendChild(btn);
+    fragment.appendChild(btn);
   }
+
+  gridEl.appendChild(fragment);
 }
+
+searchInput.addEventListener("input", () => {
+  filterQuery = searchInput.value;
+  currentPage = 1;
+  renderNumbers();
+});
+
+prevBtn.addEventListener("click", () => {
+  if (currentPage > 1) {
+    currentPage--;
+    renderNumbers();
+  }
+});
+
+nextBtn.addEventListener("click", () => {
+  currentPage++;
+  renderNumbers();
+});
 
 if (formEl) {
   formEl.addEventListener("submit", (e) => {
@@ -89,7 +185,7 @@ if (formEl) {
     }
 
     if (statusEl) {
-      statusEl.textContent = `ቲኬት #${String(selectedNumber).padStart(2, "0")} ለ${name} በጊዜያዊነት ተመዝግቧል።`;
+      statusEl.textContent = `ቲኬት #${formatTicket(selectedNumber)} ለ${name} በጊዜያዊነት ተመዝግቧል።`;
     }
   });
 }
