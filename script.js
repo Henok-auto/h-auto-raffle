@@ -8,7 +8,7 @@ const TOTAL_NUMBERS = 3000;
 const TICKET_PRICE = 4000;
 const TAKEN_NUMBERS = []; // ሁሉም ቲኬቶች ነፃ (free)
 const PAGE_SIZE = 150;
-
+const API_URL = "https://script.google.com/macros/s/AKfycbwHRHf06EPd9eJR1nQQOP68sLJ6YGjzO2ptbBCXjAPeiAvw4BmNECUFGbUOICYLzrJm/exec";
 const userPill = document.getElementById("tg-user");
 const priceEl = document.getElementById("ticket-price");
 const remainingEl = document.getElementById("remaining-slots");
@@ -183,7 +183,12 @@ if (formEl) {
     if (tg && typeof tg.sendData === "function") {
       tg.sendData(JSON.stringify(payload));
     }
-
+  fetch(API_URL, {
+    method: "POST",
+    mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload),
+  }).catch(() => {});
     if (statusEl) {
       statusEl.textContent = `ቲኬት #${formatTicket(selectedNumber)} ለ${name} በጊዜያዊነት ተመዝግቧል።`;
     }
