@@ -2,68 +2,362 @@
 <html lang="am">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>H AUTO — ካና ሎተሪ</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ሴሌሜ የመኪና እቁብ</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="./style.css" />
+  <style>
+    :root {
+      --bg: #0c0f12;
+      --card: #151a20;
+      --card-2: #1c232b;
+      --gold: #f5b700;
+      --text: #f3f6f9;
+      --muted: #9aa6b2;
+      --avail: #26313d;
+      --selected: #16a34a;
+      --reserved: #d97706;
+      --sold: #991b1b;
+      --border: #28323d;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 14px 14px 36px;
+    }
+    .app { max-width: 520px; margin: 0 auto; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      margin-bottom: 12px;
+    }
+    .brand { font-weight: 800; font-size: 16px; color: var(--gold); }
+    select, input, button {
+      font-family: inherit;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--card-2);
+      color: var(--text);
+      padding: 9px 11px;
+      font-size: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+    .car-img {
+      width: 100%; height: 190px; object-fit: cover;
+      border-radius: 12px; background: #000; margin-bottom: 10px;
+    }
+    .countdown {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+      margin: 10px 0;
+    }
+    .cd-box {
+      background: var(--card-2); border-radius: 10px; padding: 8px; text-align: center;
+    }
+    .cd-num { font-size: 18px; font-weight: 800; color: var(--gold); }
+    .cd-lbl { font-size: 11px; color: var(--muted); }
+    .progress-wrap { background: var(--card-2); height: 10px; border-radius: 999px; overflow: hidden; }
+    .progress-bar { height: 100%; width: 0%; background: var(--gold); transition: width .25s; }
+    .stats { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); margin-top: 6px; }
+    .legend { display: flex; flex-wrap: wrap; gap: 10px; font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+    .dot { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; }
+    .grid {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px;
+      max-height: 290px; overflow-y: auto; padding: 4px;
+    }
+    .num-btn {
+      padding: 8px 4px; font-size: 12px; font-weight: 700;
+      background: var(--avail); border: 1px solid transparent; cursor: pointer;
+    }
+    .num-btn.selected { background: var(--selected); color: #fff; }
+    .num-btn.reserved { background: var(--reserved); color: #fff; cursor: not-allowed; opacity: .85; }
+    .num-btn.sold { background: var(--sold); color: #fff; cursor: not-allowed; opacity: .75; }
+    .row { display: flex; gap: 8px; margin-top: 10px; }
+    .row > * { flex: 1; }
+    .pay-box {
+      background: var(--card-2); border: 1px dashed var(--border);
+      border-radius: 12px; padding: 10px; font-size: 13px; margin: 10px 0;
+    }
+    .primary {
+      width: 100%; background: var(--gold); color: #111; font-weight: 800;
+      border: none; padding: 12px; cursor: pointer; margin-top: 8px;
+    }
+    .status { margin-top: 10px; font-size: 13px; color: var(--gold); min-height: 18px; }
+  </style>
 </head>
 <body>
-  <div id="app" class="app-shell">
-    <header class="app-header">
-      <div class="brand">
-        <span class="brand-badge">H AUTO</span>
-        <div>
-          <h1>ካና ሎተሪ</h1>
-          <p class="subtitle">Official Raffle Mini App</p>
-        </div>
+  <div class="app">
+    <div class="topbar">
+      <div class="brand" id="titleText">ሴሌሜ የመኪና እቁብ</div>
+      <select id="langSelect" aria-label="Language">
+        <option value="am">አማርኛ</option>
+        <option value="om">Afaan Oromo</option>
+        <option value="en">English</option>
+      </select>
+    </div>
+
+    <div class="card">
+      <img class="car-img" id="carImg" src="https://images.unsplash.com/photo-1549399542-7e3f8b79c341?w=900" alt="Car" />
+      <div id="carName" style="font-weight:800;font-size:17px;">2025 SUV — SILVER</div>
+      <div id="priceLabel" style="color:var(--muted);font-size:13px;margin-top:2px;">የቲኬት ዋጋ: 4,000 ETB</div>
+
+      <div class="countdown">
+        <div class="cd-box"><div class="cd-num" id="d">00</div><div class="cd-lbl" id="lblD">ቀን</div></div>
+        <div class="cd-box"><div class="cd-num" id="h">00</div><div class="cd-lbl" id="lblH">ሰዓት</div></div>
+        <div class="cd-box"><div class="cd-num" id="m">00</div><div class="cd-lbl" id="lblM">ደቂቃ</div></div>
+        <div class="cd-box"><div class="cd-num" id="s">00</div><div class="cd-lbl" id="lblS">ሰከንድ</div></div>
       </div>
-      <span id="tg-user" class="user-pill">Guest</span>
-    </header>
 
-    <main class="content">
-      <section class="card hero-card">
-        <span class="tag">LIVE DRAW</span>
-        <h2>የዕድል ቲኬትዎን ይምረጡ</h2>
-        <p>የሚፈልጉትን ቁጥር ይምረጡ፣ መጠን ያስገቡ እና በቀጥታ ይመዝገቡ።</p>
-        <div class="stats-row">
-          <div class="stat">
-            <strong id="ticket-price">100 ETB</strong>
-            <span>የቲኬት ዋጋ</span>
-          </div>
-          <div class="stat">
-            <strong id="remaining-slots">50</strong>
-            <span>ቀሪ ቦታዎች</span>
-          </div>
-        </div>
-      </section>
+      <div class="progress-wrap"><div class="progress-bar" id="progressBar"></div></div>
+      <div class="stats">
+        <span id="soldText">0 ተሽጧል</span>
+        <span id="remText">3000 ቀርቷል</span>
+      </div>
+    </div>
 
-      <section class="card">
-        <h3>ቁጥር ይምረጡ</h3>
-        <div id="numbers-grid" class="numbers-grid"></div>
-      </section>
+    <div class="card">
+      <div class="legend">
+        <span><i class="dot" style="background:var(--avail)"></i><span id="legAvail">ይገኛል</span></span>
+        <span><i class="dot" style="background:var(--selected)"></i><span id="legSel">ተመርጧል</span></span>
+        <span><i class="dot" style="background:var(--reserved)"></i><span id="legRes">ተይዟል</span></span>
+        <span><i class="dot" style="background:var(--sold)"></i><span id="legSold">ተሽጧል</span></span>
+      </div>
 
-      <section class="card">
-        <h3>የምዝገባ ዝርዝር</h3>
-        <form id="raffle-form" class="raffle-form">
-          <label>
-            ሙሉ ስም
-            <input type="text" id="buyer-name" placeholder="ስምዎን ያስገቡ" required />
-          </label>
-          <label>
-            ስልክ ቁጥር
-            <input type="tel" id="buyer-phone" placeholder="09..." required />
-          </label>
-          <label>
-            የተመረጠ ቁጥር
-            <input type="text" id="selected-number" readonly placeholder="ከላይ ይምረጡ" required />
-          </label>
-          <button type="submit" class="btn-primary">ቲኬት ያረጋግጡ</button>
-        </form>
-        <p id="status-msg" class="status-msg" aria-live="polite"></p>
-      </section>
-    </main>
+      <div class="row" style="margin-top:0;margin-bottom:10px;">
+        <input id="searchNum" type="number" min="1" max="3000" placeholder="ቁጥር ፈልግ (1-3000)" />
+        <button type="button" id="quickPickBtn">ፈጣን ምርጫ</button>
+      </div>
+
+      <div class="grid" id="grid"></div>
+    </div>
+
+    <form class="card" id="orderForm">
+      <div style="font-weight:700;margin-bottom:8px;" id="formTitle">የምዝገባና የክፍያ ፎርም</div>
+      <input id="fullName" required placeholder="ሙሉ ስም" style="width:100%;margin-bottom:8px;" />
+      <input id="phone" required placeholder="ስልክ ቁጥር (09... / 07...)" style="width:100%;margin-bottom:8px;" />
+
+      <select id="paymentMethod" style="width:100%;margin-bottom:8px;">
+        <option value="telebirr">Telebirr</option>
+        <option value="cbe">CBE (Commercial Bank of Ethiopia)</option>
+        <option value="awash">Awash Bank</option>
+        <option value="abyssinia">Bank of Abyssinia</option>
+        <option value="other">ሌላ ባንክ / Other Bank</option>
+      </select>
+
+      <div class="pay-box" id="payDetails"></div>
+
+      <input id="txRef" required placeholder="የክፍያ ማረጋገጫ ቁጥር (Transaction ID / FT...)" style="width:100%;" />
+      <button class="primary" type="submit" id="submitBtn">ቲኬት ያዝና አረጋግጥ</button>
+      <div class="status" id="statusEl"></div>
+    </form>
   </div>
 
-  <script src="./script.js"></script>
+  <script>
+    const CONFIG = {
+      appName: "ሴሌሜ የመኪና እቁብ",
+      botUsername: "@CarlovorsBot",
+      totalTickets: 3000,
+      ticketPrice: 4000,
+      endDate: "2026-12-31T20:00:00+03:00",
+      apiUrl: "PASTE_YOUR_APPS_SCRIPT_EXEC_URL_HERE",
+      accounts: {
+        telebirr: "Telebirr: 09XXXXXXXX (ስም: ሴሌሜ / H AUTO)",
+        cbe: "CBE: 1000XXXXXXXXX (ስም: ሴሌሜ / H AUTO)",
+        awash: "Awash Bank: XXXXXXXXXXXXX",
+        abyssinia: "Abyssinia: XXXXXXXXXXXXX",
+        other: "ሌላ ባንክ: ከታች የላኩበትን ባንክና FT ቁጥር ያስገቡ"
+      }
+    };
+
+    const I18N = {
+      am: {
+        title: "ሴሌሜ የመኪና እቁብ",
+        price: (p) => `የቲኬት ዋጋ: ${p.toLocaleString()} ETB`,
+        d: "ቀን", h: "ሰዓት", m: "ደቂቃ", s: "ሰከንድ",
+        avail: "ይገኛል", sel: "ተመርጧል", res: "ተይዟል", sold: "ተሽጧል",
+        quick: "ፈጣን ምርጫ", form: "የምዝገባና የክፍያ ፎርም",
+        name: "ሙሉ ስም", phone: "ስልክ ቁጥር (09... / 07...)",
+        tx: "የክፍያ ማረጋገጫ ቁጥር (Transaction ID)",
+        submit: "ቲኬት ያዝና አረጋግጥ",
+        needNum: "እባክዎ ቢያንስ አንድ ቲኬት ቁጥር ይምረጡ።",
+        sent: (nums) => `ጥያቄ ተልኳል (${nums.join(", ")})። ክፍያው ሲረጋገጥ ይጸድቃል።`
+      },
+      om: {
+        title: "Iqqubii Konkolaataa Selemee",
+        price: (p) => `Gatii Tikeetii: ${p.toLocaleString()} ETB`,
+        d: "Guyyaa", h: "Sa'aatii", m: "Daqiiqaa", s: "Sekondii",
+        avail: "Jira", sel: "Filatame", res: "Qabame", sold: "Gurgurame",
+        quick: "Filannoo Saffisaa", form: "Unka Galmee fi Kaffaltii",
+        name: "Maqaa Guutuu", phone: "Lakkoofsa Bilbila",
+        tx: "Lakkoofsa Mirkaneessa Kaffaltii (Tx ID)",
+        submit: "Tikeetii Qabadhu fi Mirkaneessi",
+        needNum: "Maaloo lakkoofsa tikeetii tokko filadhu.",
+        sent: (nums) => `Gaaffiin ergameera (${nums.join(", ")}).`
+      },
+      en: {
+        title: "Seleme Car Equb",
+        price: (p) => `Ticket Price: ${p.toLocaleString()} ETB`,
+        d: "Days", h: "Hours", m: "Mins", s: "Secs",
+        avail: "Available", sel: "Selected", res: "Reserved", sold: "Sold",
+        quick: "Quick Pick", form: "Registration & Payment",
+        name: "Full Name", phone: "Phone Number",
+        tx: "Payment Reference / Transaction ID",
+        submit: "Reserve & Submit Proof",
+        needNum: "Please select at least one ticket number.",
+        sent: (nums) => `Submitted (${nums.join(", ")}). Pending verification.`
+      }
+    };
+
+    const tg = window.Telegram && window.Telegram.WebApp;
+    if (tg) { tg.ready(); tg.expand(); }
+
+    let lang = "am";
+    let selected = new Set();
+    let reserved = new Set(); // ከ Sheet የሚመጣ
+    let sold = new Set();     // ከ Sheet የሚመጣ
+
+    const gridEl = document.getElementById("grid");
+    const payDetailsEl = document.getElementById("payDetails");
+    const payMethodEl = document.getElementById("paymentMethod");
+    const statusEl = document.getElementById("statusEl");
+
+    function pad(n) { return String(n).padStart(4, "0"); }
+
+    function applyLang() {
+      const t = I18N[lang];
+      document.getElementById("titleText").textContent = t.title;
+      document.getElementById("priceLabel").textContent = t.price(CONFIG.ticketPrice);
+      document.getElementById("lblD").textContent = t.d;
+      document.getElementById("lblH").textContent = t.h;
+      document.getElementById("lblM").textContent = t.m;
+      document.getElementById("lblS").textContent = t.s;
+      document.getElementById("legAvail").textContent = t.avail;
+      document.getElementById("legSel").textContent = t.sel;
+      document.getElementById("legRes").textContent = t.res;
+      document.getElementById("legSold").textContent = t.sold;
+      document.getElementById("quickPickBtn").textContent = t.quick;
+      document.getElementById("formTitle").textContent = t.form;
+      document.getElementById("fullName").placeholder = t.name;
+      document.getElementById("phone").placeholder = t.phone;
+      document.getElementById("txRef").placeholder = t.tx;
+      document.getElementById("submitBtn").textContent = t.submit;
+      payDetailsEl.textContent = CONFIG.accounts[payMethodEl.value] || "";
+      updateStats();
+    }
+
+    function updateStats() {
+      const soldCount = sold.size;
+      const remCount = Math.max(0, CONFIG.totalTickets - soldCount - reserved.size);
+      const pct = Math.min(100, (soldCount / CONFIG.totalTickets) * 100);
+      document.getElementById("progressBar").style.width = pct + "%";
+      document.getElementById("soldText").textContent =
+        lang === "en" ? `${soldCount} Sold` : lang === "om" ? `${soldCount} Gurgurame` : `${soldCount} ተሽጧል`;
+      document.getElementById("remText").textContent =
+        lang === "en" ? `${remCount} Left` : lang === "om" ? `${remCount} Hafe` : `${remCount} ቀርቷል`;
+    }
+
+    function renderGrid(filterNum = null) {
+      gridEl.innerHTML = "";
+      const start = filterNum ? filterNum : 1;
+      const end = filterNum ? filterNum : Math.min(CONFIG.totalTickets, 300); // ለፍጥነት መጀመሪያ 300፤ ሙሉውን በ page ማድረግ ይቻላል
+      for (let i = start; i <= end; i++) {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "num-btn";
+        btn.textContent = pad(i);
+        if (sold.has(i)) btn.classList.add("sold");
+        else if (reserved.has(i)) btn.classList.add("reserved");
+        else if (selected.has(i)) btn.classList.add("selected");
+
+        btn.addEventListener("click", () => {
+          if (sold.has(i) || reserved.has(i)) return;
+          if (selected.has(i)) selected.delete(i);
+          else selected.add(i);
+          btn.classList.toggle("selected");
+        });
+        gridEl.appendChild(btn);
+      }
+    }
+
+    document.getElementById("quickPickBtn").addEventListener("click", () => {
+      for (let attempt = 0; attempt < 50; attempt++) {
+        const n = Math.floor(Math.random() * 300) + 1;
+        if (!sold.has(n) && !reserved.has(n)) {
+          selected.add(n);
+          renderGrid();
+          break;
+        }
+      }
+    });
+
+    document.getElementById("searchNum").addEventListener("input", (e) => {
+      const val = parseInt(e.target.value, 10);
+      if (!val) renderGrid();
+      else if (val >= 1 && val <= CONFIG.totalTickets) renderGrid(val);
+    });
+
+    document.getElementById("langSelect").addEventListener("change", (e) => {
+      lang = e.target.value;
+      applyLang();
+    });
+    payMethodEl.addEventListener("change", applyLang);
+
+    // Countdown
+    setInterval(() => {
+      const diff = Math.max(0, new Date(CONFIG.endDate) - new Date());
+      document.getElementById("d").textContent = String(Math.floor(diff / 86400000)).padStart(2, "0");
+      document.getElementById("h").textContent = String(Math.floor((diff / 3600000) % 24)).padStart(2, "0");
+      document.getElementById("m").textContent = String(Math.floor((diff / 60000) % 60)).padStart(2, "0");
+      document.getElementById("s").textContent = String(Math.floor((diff / 1000) % 60)).padStart(2, "0");
+    }, 1000);
+
+    document.getElementById("orderForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const t = I18N[lang];
+      const nums = Array.from(selected).sort((a, b) => a - b);
+      if (!nums.length) { statusEl.textContent = t.needNum; return; }
+
+      const payload = {
+        app: CONFIG.appName,
+        bot: CONFIG.botUsername,
+        lang,
+        tickets: nums,
+        total_etb: nums.length * CONFIG.ticketPrice,
+        name: document.getElementById("fullName").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        payment_method: payMethodEl.value,
+        tx_ref: document.getElementById("txRef").value.trim(),
+        status: "PENDING_VERIFY"
+      };
+
+      if (tg && typeof tg.sendData === "function") {
+        tg.sendData(JSON.stringify(payload));
+      }
+
+      if (CONFIG.apiUrl.startsWith("http")) {
+        fetch(CONFIG.apiUrl, {
+          method: "POST",
+          mode: "no-cors",
+          headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify(payload)
+        }).catch(() => {});
+      }
+
+      nums.forEach((n) => { selected.delete(n); reserved.add(n); });
+      renderGrid();
+      updateStats();
+      statusEl.textContent = t.sent(nums.map(pad));
+      e.target.reset();
+    });
+
+    applyLang();
+    renderGrid();
+  </script>
 </body>
 </html>
